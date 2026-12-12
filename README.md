@@ -1,5 +1,7 @@
 # Synchronous-FIFO
 
+> **v2:** a class-based, constrained-random SystemVerilog testbench for this FIFO is in [`v2_SV/`](v2_SV).
+
 A **FIFO buffer** is an elastic storage component used between two subsystems operating at different speeds. It temporarily stores data so that information can be transferred smoothly even when the producer generates data faster than the consumer can process it.
 
 ```
