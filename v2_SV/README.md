@@ -34,9 +34,23 @@ tb/sv_tb.sv        Class-based environment (fifo_pkg), test (fifo_test) and top 
 Compile in this order: `src/sync_fifo.sv`, then `tb/sv_tb.sv` (the interface
 lives in the first file and the testbench uses it). Top module: `tb_top`.
 
-Developed and run on Questa through EDA Playground. Both tests report
-`RESULT: PASS`.
+## Sample output
 
-## Not included
+Questa 2025.2 (EDA Playground), 0 errors:
 
-Functional coverage and SVA assertions are not part of this testbench yet.
+```
+# EF     pass=101 fail=0
+# FF     pass=101 fail=0
+# data   pass=31 fail=0
+# RESULT: PASS
+# EF     pass=101 fail=0
+# FF     pass=101 fail=0
+# data   pass=26 fail=0
+# RESULT: PASS
+```
+
+The first block is the 70%-write test and the second is the 20%-write test.
+Data checks are fewer than flag checks because reads on an empty FIFO are not
+checked.
+
+
