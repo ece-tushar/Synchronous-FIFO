@@ -19,8 +19,16 @@ interface fifo_if #(
   endclocking
   
   modport tb (clocking cb, input rst);
-  modport mon (clocking mon_cb, input rst);    
+  modport mon (clocking mon_cb, input rst);  
     
+  full_flag_check : assert property ( @(posedge clk) disable iff (rst)
+                                     $fell(ff) |-> $past(r_en) 	 
+                                    ) else $error("ff fell without read");
+    
+  empty_flag_check : assert property ( @(posedge clk) disable iff (rst)
+                                      $fell(ef) |-> $past(w_en)  
+                                     ) else $error("ef fell without write");
+   
 endinterface
 
 
@@ -68,7 +76,7 @@ module Datapath #(
     assign wrt_allwd = (~full_flag) || (full_flag && w_en && r_en);
     
     assign empty_flag = (w_cnt == r_cnt);
-    assign rd_allwd = (~empty_flag);
+  assign rd_allwd = /*1'b0*/(~empty_flag);    // trying to get the assertions to fire. 
         
     assign w_dsbl = ~(wrt_allwd && w_en);
     assign r_dsbl = ~(rd_allwd && r_en);
