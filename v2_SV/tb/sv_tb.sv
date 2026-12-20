@@ -147,18 +147,32 @@ class scoreboard #(DW=8);
   int depth;
   int ef_pass, ff_pass, data_pass;
   int ef_fail, ff_fail, data_fail;
+
+  fifo_txn #(DW) t;
+
+  covergroup cg;		
+	cp_we : coverpoint t.w_en;
+	cp_re : coverpoint t.r_en;
+	cp_ff : coverpoint t.ff_obs;
+	cp_ef : coverpoint t.ef_obs;
+    cmb_rw    : cross cp_we, cp_re;     
+    cmb_wfull : cross cp_we, cp_ff;      
+  endgroup
+
   
   function new (mailbox #(fifo_txn#(DW)) mbx, int depth);
     this.mbx = mbx;
     this.depth = depth;
+    cg = new();
   endfunction
   
   task run();
-    fifo_txn #(DW) t;
     bit [DW-1:0] exp;
     
     forever begin
       mbx.get(t);
+      assert (!(t.ff_obs && t.ef_obs)) else $error("Incorrect status flags");
+      cg.sample();
       
       if (t.ff_obs == (buffer.size() == depth)) ff_pass++;
       else ff_fail++;
@@ -180,15 +194,28 @@ class scoreboard #(DW=8);
   
 
   function void report();
+    $display("");
     $display("EF     pass=%0d fail=%0d", ef_pass, ef_fail);
     $display("FF     pass=%0d fail=%0d", ff_pass, ff_fail);
     $display("data   pass=%0d fail=%0d", data_pass, data_fail);
+    $display("we=%f re=%f ff=%f ef=%f",
+         cg.cp_we.get_inst_coverage(),
+         cg.cp_re.get_inst_coverage(),
+         cg.cp_ff.get_inst_coverage(),
+         cg.cp_ef.get_inst_coverage());
+    $display("cmb_rw=%f cmb_wfull=%f",
+         cg.cmb_rw.get_inst_coverage(),
+         cg.cmb_wfull.get_inst_coverage());
+    $display("Coverage = %f", cg.get_inst_coverage());
+
     if (ef_fail + ff_fail + data_fail == 0) $display("RESULT: PASS");
     else                                    $display("RESULT: FAIL");
+	$display("");
   endfunction
 
   
 endclass
+
 
 class environment #(DW = 8);
   generator#(DW) gen;
@@ -234,21 +261,30 @@ module fifo_test #(DW = 8)
   
   import fifo_pkg ::*;
   
+  int seed = 23;
+  
   environment #(DW) env;
-    initial begin
+  
+  task reset (int t);
     rst = 1;
-    #23;
+    #t;
     rst = 0;
-  end
+  endtask
   
   initial begin
+    $display("SEED = %0d", seed);
+    process::self().srandom(seed);
+    
+    reset(23); 
+    
     env = new(tif_tb,tif_mon,100,70,16);
     env.run();
-     rst = 1;
-     #13;
-     rst = 0;
+    
+    reset(13);
+    
     env = new(tif_tb,tif_mon,100,20,16);
-    env.run();    
+    env.run(); 
+    
     $finish;
   end
     
